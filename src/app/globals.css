@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1a2228;
+  --paper: #f7f3ec;
+  --panel: #f3eee6;
+  --panel-deep: #efeae1;
+  --rule: #d8d2c6;
+  --mute: #6b736c;
+  --accent: #2f5d50;
+  --pasteboard: #c4bdb0;
+  --background: var(--panel-deep);
+  --foreground: var(--ink);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui), "IBM Plex Sans", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.panel-section {
+  border-bottom: 1px solid var(--rule);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.75rem 0.35rem;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.panel-sub {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.panel-btn {
+  display: inline-flex;
+  height: 22px;
+  min-width: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.panel-btn:hover {
+  border-color: var(--accent);
+}
+
+.panel-mini {
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: rgba(255, 255, 255, 0.45);
+  padding: 0.15rem 0.4rem;
+  font-size: 10px;
+  color: #3a454d;
+}
+
+.panel-mini:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.panel-mini:disabled {
+  opacity: 0.4;
+}
+
+.top-btn {
+  border-radius: 4px;
+  border: 1px solid transparent;
+  padding: 0.25rem 0.45rem;
+  font-size: 11px;
+  color: #3a454d;
+}
+
+.top-btn:hover:not(:disabled) {
+  border-color: var(--rule);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.top-btn:disabled {
+  opacity: 0.35;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cfc7b8;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
