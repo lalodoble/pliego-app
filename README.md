@@ -1,35 +1,56 @@
 # Pliego
 
-Editor editorial web inspirado en InDesign: documentos multipágina, páginas maestras, grillas de columnas y baseline, estilos de párrafo/carácter/objeto, muestras de color, capas, marcos de texto e imagen, y persistencia local.
+Professional **web editorial publishing** platform — magazines, books, catalogs, newspapers, brochures. Style-driven, multi-page, production-oriented (InDesign-class workflow in the browser).
 
-## Desarrollo
+> Guiding principle: **any global change should be possible from a single place.**
+
+## Docs
+
+- [Project brief](./docs/PROJECT_BRIEF.md)
+- [Architecture index](./docs/architecture/README.md)
+- [Roadmap](./docs/architecture/08-roadmap.md)
+
+## Development
 
 ```bash
 npm install
 npm run dev
 ```
 
-- Landing: [http://localhost:3000](http://localhost:3000)
-- Estudio: [http://localhost:3000/editor](http://localhost:3000/editor)
+- Landing: http://localhost:3000
+- Studio: http://localhost:3000/editor
 
-## Capacidades
+## Architecture (engine first)
 
-- **Páginas**: crear, duplicar, renombrar, borrar; aplicar página maestra
-- **Herramientas**: seleccionar, mano, texto, imagen, rectángulo, elipse, línea
-- **Transformación**: mover, redimensionar, atajos de flechas, zoom
-- **Estilos**: párrafo, carácter y objeto reutilizables
-- **Grilla**: columnas, medianil, márgenes, baseline
-- **Capas** y **muestras de color**
-- **Fotos**: subir archivo o pegar URL
-- **Guardar/abrir** JSON del documento; auto-guardado en `localStorage`
+Core lives in `src/engine/` (UI-agnostic):
 
-## Atajos
+| Module | Role |
+|--------|------|
+| `document` | Pages, masters, sections, `.pliego.json` |
+| `styles` | Inheritance, tokens, resolution cache |
+| `state` | Commands + patch history |
+| `render` | Scene pipeline + backends |
+| `layout` | Grids, guides, snap |
+| `plugins` | Extensibility host |
+| `export` | PDF / SVG / raster registry |
 
-| Tecla | Acción |
-|-------|--------|
-| V / H / T / I / R / E / L | Herramientas |
-| ⌘/Ctrl Z · Y | Deshacer / rehacer |
-| ⌘/Ctrl D | Duplicar |
-| Del | Borrar |
-| Flechas (+ Shift) | Empujar 1 mm / 5 mm |
-| ⌘/Ctrl + rueda | Zoom |
+The React editor under `src/components/editor` is the current shell (MVP). New features should land in the engine, then wire through adapters.
+
+## MVP capabilities (shipping now)
+
+- Multi-page docs, master pages, layers
+- Text / image / shape frames
+- Paragraph, character, object styles
+- Column + baseline grids
+- Color swatches, local persistence, JSON save/open
+
+## Shortcuts
+
+| Key | Action |
+|-----|--------|
+| V / H / T / I / R / E / L | Tools |
+| ⌘/Ctrl Z · Y | Undo / redo |
+| ⌘/Ctrl D | Duplicate |
+| Del | Delete |
+| Arrows (+ Shift) | Nudge 1 mm / 5 mm |
+| ⌘/Ctrl + wheel | Zoom |
