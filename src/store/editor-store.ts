@@ -16,7 +16,15 @@ import type {
   DocumentGrid,
 } from "@/lib/types";
 import { createBlankDocument, createDemoDocument } from "@/lib/demo-document";
+import { migrateDocument, loadFromIndexedDB, saveToIndexedDB } from "@/lib/migrate-document";
 import { clamp, roundMm } from "@/lib/units";
+import {
+  bumpDocRevision,
+  invalidateAllStyles,
+  invalidateStyle,
+  invalidateSwatch,
+  invalidateTheme,
+} from "@/store/style-engine";
 
 const HISTORY_LIMIT = 60;
 const STORAGE_KEY = "pliego-document-v1";
@@ -92,8 +100,18 @@ interface EditorState {
   applyParagraphStyle: (styleId: string) => void;
   applyObjectStyle: (styleId: string) => void;
   applyCharacterStyle: (styleId: string) => void;
-  applySwatchFill: (hex: string) => void;
-  applySwatchStroke: (hex: string) => void;
+  applySwatchFill: (swatchId: string) => void;
+  applySwatchStroke: (swatchId: string) => void;
+
+  setTheme: (themeId: string) => void;
+  updateToken: (tokenId: string, value: string | number) => void;
+
+  styleEpoch: number;
+  editingStyle: { kind: "paragraph" | "character" | "object"; id: string } | null;
+
+  setEditingStyle: (
+    style: { kind: "paragraph" | "character" | "object"; id: string } | null,
+  ) => void;
 
   upsertParagraphStyle: (style: ParagraphStyle) => void;
   upsertObjectStyle: (style: ObjectStyle) => void;
@@ -154,38 +172,74 @@ export const useEditorStore = create<EditorState>()(
       past: [],
       future: [],
       hydrated: false,
+      styleEpoch: 0,
+      editingStyle: null,
+
+      setEditingStyle: (style) =>
+        set((s) => {
+          s.editingStyle = style;
+          if (style) {
+            s.selectedIds = [];
+            s.editingTextId = null;
+          }
+        }),
 
       hydrate: () => {
         if (typeof window === "undefined") return;
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw) as EditorialDocument;
-            if (parsed?.pages?.length && parsed.frames) {
+        void (async () => {
+          try {
+            const idbDoc = await loadFromIndexedDB();
+            if (idbDoc?.pages?.length && idbDoc.frames) {
+              const doc = migrateDocument(idbDoc);
+              invalidateAllStyles();
               set((s) => {
-                s.doc = parsed;
-                s.pageId = parsed.pages[0].id;
+                s.doc = doc;
+                s.pageId = doc.pages[0].id;
                 s.selectedIds = [];
                 s.hydrated = true;
+                s.styleEpoch += 1;
               });
               return;
             }
+          } catch {
+            /* indexeddb unavailable */
           }
-        } catch {
-          /* ignore corrupt storage */
-        }
-        set((s) => {
-          s.hydrated = true;
-        });
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = migrateDocument(JSON.parse(raw) as EditorialDocument);
+              if (parsed?.pages?.length && parsed.frames) {
+                invalidateAllStyles();
+                set((s) => {
+                  s.doc = parsed;
+                  s.pageId = parsed.pages[0].id;
+                  s.selectedIds = [];
+                  s.hydrated = true;
+                  s.styleEpoch += 1;
+                });
+                return;
+              }
+            }
+          } catch {
+            /* ignore corrupt storage */
+          }
+          set((s) => {
+            s.hydrated = true;
+          });
+        })();
       },
 
       persist: () => {
         if (typeof window === "undefined") return;
+        const doc = get().doc;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(get().doc));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
         } catch {
           /* quota */
         }
+        void saveToIndexedDB(doc).catch(() => {
+          /* indexeddb unavailable */
+        });
       },
 
       pushHistory: () => {
@@ -263,6 +317,7 @@ export const useEditorStore = create<EditorState>()(
             s.selectedIds = ids;
           }
           s.editingTextId = null;
+          if (ids.length) s.editingStyle = null;
         }),
 
       clearSelection: () =>
@@ -466,25 +521,15 @@ export const useEditorStore = create<EditorState>()(
             y: roundMm(y),
             width: roundMm(width ?? size.width),
             height: roundMm(height ?? size.height),
-            rotation: 0,
-            opacity: 1,
-            locked: false,
-            visible: true,
+            rotation: extras?.rotation ?? 0,
+            opacity: extras?.opacity ?? 1,
+            locked: extras?.locked ?? false,
+            visible: extras?.visible ?? true,
             layerId: extras?.layerId ?? layer.id,
-            fill:
-              extras?.fill ??
-              (type === "text"
-                ? "transparent"
-                : type === "image"
-                  ? "#D8D2C8"
-                  : obj?.fill ?? "#E8E2D8"),
-            stroke:
-              extras?.stroke ??
-              (type === "text" || type === "image" ? "transparent" : "#1A2228"),
-            strokeWidth:
-              extras?.strokeWidth ??
-              (type === "text" || type === "image" ? 0 : 0.25),
-            cornerRadius: extras?.cornerRadius ?? 0,
+            fill: extras?.fill,
+            stroke: extras?.stroke,
+            strokeWidth: extras?.strokeWidth,
+            cornerRadius: extras?.cornerRadius,
             paragraphStyleId:
               type === "text"
                 ? (extras?.paragraphStyleId ?? para?.id)
@@ -515,6 +560,18 @@ export const useEditorStore = create<EditorState>()(
           const frame = s.doc.frames[id];
           if (!frame || frame.locked || frame.fromMaster) return;
           Object.assign(frame, patch);
+          if (
+            "fill" in patch ||
+            "stroke" in patch ||
+            "strokeWidth" in patch ||
+            "cornerRadius" in patch ||
+            "paragraphStyleId" in patch ||
+            "characterStyleId" in patch ||
+            "objectStyleId" in patch ||
+            "opacity" in patch
+          ) {
+            s.styleEpoch += 1;
+          }
         });
         get().persist();
       },
@@ -670,6 +727,8 @@ export const useEditorStore = create<EditorState>()(
               frame.paragraphStyleId = styleId;
             }
           });
+          invalidateStyle(styleId, "paragraph");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -677,18 +736,17 @@ export const useEditorStore = create<EditorState>()(
       applyObjectStyle: (styleId) => {
         get().pushHistory();
         set((s) => {
-          const style = s.doc.objectStyles.find((o) => o.id === styleId);
-          if (!style) return;
           s.selectedIds.forEach((id) => {
             const frame = s.doc.frames[id];
             if (!frame || frame.fromMaster || frame.type === "text") return;
             frame.objectStyleId = styleId;
-            frame.fill = style.fill;
-            frame.stroke = style.stroke;
-            frame.strokeWidth = style.strokeWidth;
-            frame.opacity = style.opacity;
-            frame.cornerRadius = style.cornerRadius;
+            frame.fill = undefined;
+            frame.stroke = undefined;
+            frame.strokeWidth = undefined;
+            frame.cornerRadius = undefined;
           });
+          invalidateStyle(styleId, "object");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -702,39 +760,37 @@ export const useEditorStore = create<EditorState>()(
               frame.characterStyleId = styleId;
             }
           });
+          invalidateStyle(styleId, "character");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
 
-      applySwatchFill: (hex) => {
+      applySwatchFill: (swatchId) => {
         get().pushHistory();
         set((s) => {
           s.selectedIds.forEach((id) => {
             const frame = s.doc.frames[id];
             if (!frame || frame.fromMaster) return;
-            if (frame.type === "text") {
-              const style = s.doc.paragraphStyles.find(
-                (p) => p.id === frame.paragraphStyleId,
-              );
-              if (style) {
-                // local override via content color isn't separate; store on fill for shapes
-              }
-            }
-            frame.fill = hex;
+            frame.fill = { swatchId };
           });
+          invalidateSwatch(swatchId);
+          s.styleEpoch += 1;
         });
         get().persist();
       },
 
-      applySwatchStroke: (hex) => {
+      applySwatchStroke: (swatchId) => {
         get().pushHistory();
         set((s) => {
           s.selectedIds.forEach((id) => {
             const frame = s.doc.frames[id];
             if (!frame || frame.fromMaster) return;
-            frame.stroke = hex;
-            if (frame.strokeWidth === 0) frame.strokeWidth = 0.35;
+            frame.stroke = { swatchId };
+            if (!frame.strokeWidth) frame.strokeWidth = 0.35;
           });
+          invalidateSwatch(swatchId);
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -745,6 +801,8 @@ export const useEditorStore = create<EditorState>()(
           const idx = s.doc.paragraphStyles.findIndex((p) => p.id === style.id);
           if (idx >= 0) s.doc.paragraphStyles[idx] = style;
           else s.doc.paragraphStyles.push(style);
+          invalidateStyle(style.id, "paragraph");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -755,6 +813,8 @@ export const useEditorStore = create<EditorState>()(
           const idx = s.doc.objectStyles.findIndex((p) => p.id === style.id);
           if (idx >= 0) s.doc.objectStyles[idx] = style;
           else s.doc.objectStyles.push(style);
+          invalidateStyle(style.id, "object");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -765,6 +825,8 @@ export const useEditorStore = create<EditorState>()(
           const idx = s.doc.characterStyles.findIndex((p) => p.id === style.id);
           if (idx >= 0) s.doc.characterStyles[idx] = style;
           else s.doc.characterStyles.push(style);
+          invalidateStyle(style.id, "character");
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -772,8 +834,9 @@ export const useEditorStore = create<EditorState>()(
       addSwatch: (swatch) => {
         get().pushHistory();
         set((s) => {
+          const id = nanoid(10);
           s.doc.swatches.push({
-            id: nanoid(10),
+            id,
             name: swatch?.name ?? `Color ${s.doc.swatches.length + 1}`,
             hex: swatch?.hex ?? "#2F5D50",
           });
@@ -786,6 +849,8 @@ export const useEditorStore = create<EditorState>()(
         set((s) => {
           const sw = s.doc.swatches.find((c) => c.id === id);
           if (sw) Object.assign(sw, patch);
+          invalidateSwatch(id);
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -797,21 +862,50 @@ export const useEditorStore = create<EditorState>()(
             s.doc.paragraphStyles = s.doc.paragraphStyles.filter(
               (p) => p.id !== id,
             );
+            invalidateStyle(id, "paragraph");
           } else if (kind === "character") {
             s.doc.characterStyles = s.doc.characterStyles.filter(
               (p) => p.id !== id,
             );
+            invalidateStyle(id, "character");
           } else if (kind === "object") {
             s.doc.objectStyles = s.doc.objectStyles.filter((p) => p.id !== id);
+            invalidateStyle(id, "object");
           } else {
             s.doc.swatches = s.doc.swatches.filter((p) => p.id !== id);
+            invalidateSwatch(id);
           }
+          s.styleEpoch += 1;
+        });
+        get().persist();
+      },
+
+      setTheme: (themeId) => {
+        get().pushHistory();
+        set((s) => {
+          if (!s.doc.themes.find((t) => t.id === themeId)) return;
+          s.doc.activeThemeId = themeId;
+          invalidateTheme(themeId);
+          bumpDocRevision();
+          s.styleEpoch += 1;
+        });
+        get().persist();
+      },
+
+      updateToken: (tokenId, value) => {
+        get().pushHistory();
+        set((s) => {
+          const token = s.doc.tokens.find((t) => t.id === tokenId);
+          if (token) token.value = value;
+          invalidateAllStyles();
+          s.styleEpoch += 1;
         });
         get().persist();
       },
 
       loadDemo: () => {
         const demoDoc = createDemoDocument();
+        invalidateAllStyles();
         set((s) => {
           s.past = [];
           s.future = [];
@@ -819,12 +913,14 @@ export const useEditorStore = create<EditorState>()(
           s.pageId = demoDoc.pages[0].id;
           s.selectedIds = [];
           s.editingTextId = null;
+          s.styleEpoch += 1;
         });
         get().persist();
       },
 
       newDocument: () => {
         const blank = createBlankDocument();
+        invalidateAllStyles();
         set((s) => {
           s.past = [];
           s.future = [];
@@ -832,6 +928,7 @@ export const useEditorStore = create<EditorState>()(
           s.pageId = blank.pages[0].id;
           s.selectedIds = [];
           s.editingTextId = null;
+          s.styleEpoch += 1;
         });
         get().persist();
       },
@@ -840,14 +937,16 @@ export const useEditorStore = create<EditorState>()(
 
       importJSON: (raw) => {
         try {
-          const parsed = JSON.parse(raw) as EditorialDocument;
+          const parsed = migrateDocument(JSON.parse(raw) as EditorialDocument);
           if (!parsed.pages?.length || !parsed.frames) return false;
+          invalidateAllStyles();
           set((s) => {
             s.past.push(cloneDoc(s.doc));
             s.future = [];
             s.doc = parsed;
             s.pageId = parsed.pages[0].id;
             s.selectedIds = [];
+            s.styleEpoch += 1;
           });
           get().persist();
           return true;

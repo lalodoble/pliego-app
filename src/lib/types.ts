@@ -11,35 +11,57 @@ export type FrameType = "text" | "image" | "rect" | "ellipse" | "line";
 
 export type TextAlign = "left" | "center" | "right" | "justify";
 
+/** Literal hex, swatch reference, or design-token reference. */
+export type ColorRef =
+  | string
+  | { swatchId: string }
+  | { token: string };
+
+export interface DesignToken {
+  id: string;
+  name: string;
+  group: "color" | "type" | "space";
+  value: string | number;
+}
+
+export interface DocumentTheme {
+  id: string;
+  name: string;
+  overrides: Record<string, string | number>;
+}
+
 export interface ParagraphStyle {
   id: string;
   name: string;
+  basedOn?: string;
   fontFamily: string;
   fontSize: number; // pt
   fontWeight: number;
   lineHeight: number; // multiplier
   letterSpacing: number; // em
   textAlign: TextAlign;
-  color: string;
+  color: ColorRef;
   spaceAfter: number; // pt
 }
 
 export interface CharacterStyle {
   id: string;
   name: string;
+  basedOn?: string;
   fontFamily?: string;
   fontSize?: number;
   fontWeight?: number;
   italic?: boolean;
   underline?: boolean;
-  color?: string;
+  color?: ColorRef;
 }
 
 export interface ObjectStyle {
   id: string;
   name: string;
-  fill: string;
-  stroke: string;
+  basedOn?: string;
+  fill: ColorRef;
+  stroke: ColorRef;
   strokeWidth: number;
   opacity: number;
   cornerRadius: number;
@@ -86,10 +108,11 @@ export interface Frame {
   locked: boolean;
   visible: boolean;
   layerId: string;
-  fill: string;
-  stroke: string;
-  strokeWidth: number;
-  cornerRadius: number;
+  /** Local fill override; resolved after object style. */
+  fill?: ColorRef;
+  stroke?: ColorRef;
+  strokeWidth?: number;
+  cornerRadius?: number;
   objectStyleId?: string;
   paragraphStyleId?: string;
   characterStyleId?: string;
@@ -127,6 +150,9 @@ export interface EditorialDocument {
   characterStyles: CharacterStyle[];
   objectStyles: ObjectStyle[];
   swatches: ColorSwatch[];
+  tokens: DesignToken[];
+  themes: DocumentTheme[];
+  activeThemeId: string;
 }
 
 export type ResizeHandle =

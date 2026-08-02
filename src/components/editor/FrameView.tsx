@@ -8,11 +8,7 @@ import {
 } from "react";
 import type { Frame, ResizeHandle } from "@/lib/types";
 import { mmToPx } from "@/lib/units";
-import {
-  paragraphCSS,
-  resolveCharacter,
-  resolveParagraph,
-} from "@/lib/styles";
+import { useFrameAppearance } from "@/hooks/useFrameAppearance";
 import { useEditorStore } from "@/store/editor-store";
 
 interface Props {
@@ -36,13 +32,14 @@ export function FrameView({
   onPointerDown,
   onResizePointerDown,
 }: Props) {
-  const doc = useEditorStore((s) => s.doc);
   const editingTextId = useEditorStore((s) => s.editingTextId);
   const setEditingText = useEditorStore((s) => s.setEditingText);
   const updateFrame = useEditorStore((s) => s.updateFrame);
+  const doc = useEditorStore((s) => s.doc);
   const layer = doc.layers.find((l) => l.id === frame.layerId);
   const textRef = useRef<HTMLDivElement>(null);
   const editing = editingTextId === frame.id;
+  const appearance = useFrameAppearance(frame, zoom);
 
   useEffect(() => {
     if (editing && textRef.current) {
@@ -59,11 +56,7 @@ export function FrameView({
   const h = mmToPx(frame.height, zoom);
   const fromMaster = !!frame.fromMaster;
   const locked = frame.locked || !!layer?.locked || fromMaster;
-
-  const para = resolveParagraph(frame, doc.paragraphStyles);
-  const char = resolveCharacter(frame, doc.characterStyles);
-
-  const shapeRadius = mmToPx(frame.cornerRadius, zoom);
+  const shapeRadius = mmToPx(appearance.cornerRadius, zoom);
 
   return (
     <div
@@ -76,7 +69,7 @@ export function FrameView({
         top: y,
         width: w,
         height: h,
-        opacity: frame.opacity,
+        opacity: appearance.opacity,
         transform: frame.rotation ? `rotate(${frame.rotation}deg)` : undefined,
         outline: selected
           ? "1.5px solid #2F5D50"
@@ -98,10 +91,14 @@ export function FrameView({
         <div
           className="h-full w-full"
           style={{
-            background: frame.fill === "transparent" ? "transparent" : frame.fill,
+            background:
+              appearance.fill === "transparent"
+                ? "transparent"
+                : appearance.fill,
             border:
-              frame.strokeWidth > 0 && frame.stroke !== "transparent"
-                ? `${mmToPx(frame.strokeWidth, zoom)}px solid ${frame.stroke}`
+              appearance.strokeWidth > 0 &&
+              appearance.stroke !== "transparent"
+                ? `${mmToPx(appearance.strokeWidth, zoom)}px solid ${appearance.stroke}`
                 : undefined,
             borderRadius: shapeRadius,
           }}
@@ -112,10 +109,14 @@ export function FrameView({
         <div
           className="h-full w-full rounded-full"
           style={{
-            background: frame.fill === "transparent" ? "transparent" : frame.fill,
+            background:
+              appearance.fill === "transparent"
+                ? "transparent"
+                : appearance.fill,
             border:
-              frame.strokeWidth > 0 && frame.stroke !== "transparent"
-                ? `${mmToPx(frame.strokeWidth, zoom)}px solid ${frame.stroke}`
+              appearance.strokeWidth > 0 &&
+              appearance.stroke !== "transparent"
+                ? `${mmToPx(appearance.strokeWidth, zoom)}px solid ${appearance.stroke}`
                 : undefined,
           }}
         />
@@ -125,10 +126,11 @@ export function FrameView({
         <div
           className="h-full w-full overflow-hidden"
           style={{
-            background: frame.fill,
+            background: appearance.fill,
             border:
-              frame.strokeWidth > 0 && frame.stroke !== "transparent"
-                ? `${mmToPx(frame.strokeWidth, zoom)}px solid ${frame.stroke}`
+              appearance.strokeWidth > 0 &&
+              appearance.stroke !== "transparent"
+                ? `${mmToPx(appearance.strokeWidth, zoom)}px solid ${appearance.stroke}`
                 : undefined,
             borderRadius: shapeRadius,
           }}
@@ -157,12 +159,15 @@ export function FrameView({
             editing ? "cursor-text ring-1 ring-[#2F5D50]/50" : ""
           }`}
           style={{
-            ...paragraphCSS(para, char, zoom),
+            ...appearance.paragraphCSS,
             background:
-              frame.fill !== "transparent" ? frame.fill : "transparent",
+              appearance.fill !== "transparent"
+                ? appearance.fill
+                : "transparent",
             border:
-              frame.strokeWidth > 0 && frame.stroke !== "transparent"
-                ? `${mmToPx(frame.strokeWidth, zoom)}px solid ${frame.stroke}`
+              appearance.strokeWidth > 0 &&
+              appearance.stroke !== "transparent"
+                ? `${mmToPx(appearance.strokeWidth, zoom)}px solid ${appearance.stroke}`
                 : undefined,
             padding: mmToPx(1.5, zoom),
           }}
@@ -183,7 +188,7 @@ export function FrameView({
       {selected && !locked && (
         <>
           {HANDLES.map((handle) => {
-            const size = 8;
+            const size = 10;
             const style: CSSProperties = {
               width: size,
               height: size,
