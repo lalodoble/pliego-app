@@ -188,7 +188,7 @@ export function FrameView({
       {selected && !locked && (
         <>
           {HANDLES.map((handle) => {
-            const size = 8;
+            const size = 10;
             const style: CSSProperties = {
               width: size,
               height: size,

@@ -75,7 +75,7 @@ export function EditorShell() {
         </main>
 
         <aside className="flex w-64 shrink-0 flex-col border-l border-[#d8d2c6] bg-[#f3eee6]">
-          <div className="flex border-b border-[#d8d2c6]">
+          <div className="flex shrink-0 border-b border-[#d8d2c6]">
             {(
               [
                 ["props", "Props"],
@@ -98,7 +98,7 @@ export function EditorShell() {
               </button>
             ))}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {rightTab === "props" && <PropertiesPanel />}
             {rightTab === "styles" && <StylesPanel />}
             {rightTab === "swatches" && <SwatchesPanel />}
@@ -107,7 +107,7 @@ export function EditorShell() {
         </aside>
       </div>
       <footer className="flex h-7 items-center justify-between border-t border-[#d8d2c6] bg-[#e8e2d8] px-3 text-[10px] tracking-wide text-[#6B736C]">
-        <span>V seleccionar · T texto · I imagen · R rect · H mano · Del borrar · ⌘Z deshacer</span>
+        <span>V mover · handles redimensionar · Estilos: clic=editar global · →=aplicar</span>
         <span>Grilla editorial · estilos reutilizables · multipágina</span>
       </footer>
     </div>

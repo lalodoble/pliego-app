@@ -107,6 +107,11 @@ interface EditorState {
   updateToken: (tokenId: string, value: string | number) => void;
 
   styleEpoch: number;
+  editingStyle: { kind: "paragraph" | "character" | "object"; id: string } | null;
+
+  setEditingStyle: (
+    style: { kind: "paragraph" | "character" | "object"; id: string } | null,
+  ) => void;
 
   upsertParagraphStyle: (style: ParagraphStyle) => void;
   upsertObjectStyle: (style: ObjectStyle) => void;
@@ -168,6 +173,16 @@ export const useEditorStore = create<EditorState>()(
       future: [],
       hydrated: false,
       styleEpoch: 0,
+      editingStyle: null,
+
+      setEditingStyle: (style) =>
+        set((s) => {
+          s.editingStyle = style;
+          if (style) {
+            s.selectedIds = [];
+            s.editingTextId = null;
+          }
+        }),
 
       hydrate: () => {
         if (typeof window === "undefined") return;
@@ -302,6 +317,7 @@ export const useEditorStore = create<EditorState>()(
             s.selectedIds = ids;
           }
           s.editingTextId = null;
+          if (ids.length) s.editingStyle = null;
         }),
 
       clearSelection: () =>
