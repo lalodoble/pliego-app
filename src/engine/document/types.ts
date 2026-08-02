@@ -13,7 +13,7 @@ import type {
 } from "../core/ids";
 import type { BoxInsets, Point } from "../core/geometry";
 import type { Unit } from "../core/units";
-import type { StyleSheet } from "../styles/types";
+import type { StyleSheet, EngineColorRef } from "../styles/types";
 
 export type BlendMode =
   | "normal"
@@ -157,8 +157,8 @@ export interface ImageFrame extends ObjectBase {
 
 export interface ShapeObject extends ObjectBase {
   type: "rect" | "ellipse" | "line";
-  fill?: string;
-  stroke?: string;
+  fill?: EngineColorRef;
+  stroke?: EngineColorRef;
   strokeWidth?: number;
   cornerRadius?: number;
 }
@@ -166,8 +166,8 @@ export interface ShapeObject extends ObjectBase {
 export interface PathObject extends ObjectBase {
   type: "path";
   d: string;
-  fill?: string;
-  stroke?: string;
+  fill?: EngineColorRef;
+  stroke?: EngineColorRef;
   strokeWidth?: number;
 }
 

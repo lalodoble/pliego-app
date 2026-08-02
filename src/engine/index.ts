@@ -12,6 +12,9 @@ export * from "./document/bridge-mvp";
 
 export * from "./styles/types";
 export * from "./styles/resolve";
+export * from "./styles/colors";
+export * from "./styles/tokens";
+export * from "./styles/appearance";
 
 export * from "./layout/grids";
 
@@ -19,6 +22,7 @@ export * from "./state/history";
 export * from "./state/commands";
 
 export * from "./render/pipeline";
+export * from "./render/scene-cache";
 
 export * from "./plugins/types";
 export * from "./plugins/host";

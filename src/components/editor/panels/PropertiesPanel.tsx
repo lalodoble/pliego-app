@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { resolveColorRef } from "@/engine/styles/colors";
+import { useOptionalFrameAppearance } from "@/hooks/useFrameAppearance";
 import { useEditorStore } from "@/store/editor-store";
 import { PAGE_PRESETS } from "@/lib/units";
 
@@ -32,6 +34,13 @@ export function PropertiesPanel() {
 
   const frame =
     selectedIds.length === 1 ? doc.frames[selectedIds[0]] : undefined;
+  const appearance = useOptionalFrameAppearance(frame, 1);
+  const colorCtx = {
+    swatches: doc.swatches,
+    tokens: doc.tokens,
+    themes: doc.themes,
+    activeThemeId: doc.activeThemeId,
+  };
   const para = frame?.paragraphStyleId
     ? doc.paragraphStyles.find((p) => p.id === frame.paragraphStyleId)
     : undefined;
@@ -200,10 +209,14 @@ export function PropertiesPanel() {
                 type="color"
                 className="h-8 w-full"
                 value={
-                  frame.fill.startsWith("#") ? frame.fill : "#F7F3EC"
+                  appearance?.fill?.startsWith("#")
+                    ? appearance.fill
+                    : "#F7F3EC"
                 }
                 disabled={frame.fromMaster}
-                onChange={(e) => updateFrame(frame.id, { fill: e.target.value })}
+                onChange={(e) =>
+                  updateFrame(frame.id, { fill: e.target.value })
+                }
               />
             </Field>
             <Field label="Trazo">
@@ -212,7 +225,9 @@ export function PropertiesPanel() {
                   type="color"
                   className="h-8 w-10"
                   value={
-                    frame.stroke.startsWith("#") ? frame.stroke : "#1A2228"
+                    appearance?.stroke?.startsWith("#")
+                      ? appearance.stroke
+                      : "#1A2228"
                   }
                   disabled={frame.fromMaster}
                   onChange={(e) =>
@@ -224,7 +239,7 @@ export function PropertiesPanel() {
                   step={0.05}
                   min={0}
                   className={inputClass}
-                  value={frame.strokeWidth}
+                  value={appearance?.strokeWidth ?? 0}
                   disabled={frame.fromMaster}
                   onChange={(e) =>
                     updateFrame(frame.id, {
@@ -374,7 +389,9 @@ export function PropertiesPanel() {
                   <input
                     type="color"
                     className="h-8 w-full"
-                    value={para.color}
+                    value={resolveColorRef(para.color, colorCtx).startsWith("#")
+                      ? resolveColorRef(para.color, colorCtx)
+                      : "#1A2228"}
                     onChange={(e) =>
                       upsertParagraphStyle({ ...para, color: e.target.value })
                     }

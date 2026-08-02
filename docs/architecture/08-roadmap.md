@@ -13,15 +13,15 @@ Build in this order. Do not skip foundations for shiny UI.
 - [x] Render pipeline interface
 - [x] Plugin host
 - [x] Export registry
-- [ ] Bridge MVP store → engine document
-- [ ] IndexedDB persistence
+- [x] Bridge MVP store → engine document
+- [x] IndexedDB persistence
 
 ## Phase 1 — Style-driven core
 
-- [ ] Paragraph / character / object styles fully wired in UI
-- [ ] Swatch references instead of raw colors
-- [ ] Design tokens + theme swap
-- [ ] Style change invalidates scene cache only
+- [x] Paragraph / character / object styles fully wired in UI
+- [x] Swatch references instead of raw colors
+- [x] Design tokens + theme swap
+- [x] Style change invalidates scene cache only
 
 ## Phase 2 — Pages & layout
 

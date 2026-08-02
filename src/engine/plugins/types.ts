@@ -1,4 +1,4 @@
-import type { Command, EngineContext } from "../state/commands";
+import type { EngineContext } from "../state/commands";
 
 export type PluginPermission =
   | "read-document"

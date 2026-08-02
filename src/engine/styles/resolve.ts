@@ -1,13 +1,11 @@
-import type { StyleId } from "../core/ids";
-
-type WithBasedOn = { id: StyleId; basedOn?: StyleId; name: string };
+type WithBasedOn = { id: string; basedOn?: string; name: string };
 
 /**
  * Resolve a style by walking basedOn → leaf and merging shallow+nested fields.
  * Local delta (instance override) applied last.
  */
 export function resolveStyle<T extends WithBasedOn>(
-  id: StyleId | undefined,
+  id: string | undefined,
   map: Record<string, T>,
   local?: Partial<T>,
   defaults?: Partial<T>,
@@ -15,7 +13,7 @@ export function resolveStyle<T extends WithBasedOn>(
   if (!id && !local) return defaults as T | undefined;
   const chain: T[] = [];
   const seen = new Set<string>();
-  let current: StyleId | undefined = id;
+  let current: string | undefined = id;
   while (current) {
     if (seen.has(current)) break; // cycle guard
     seen.add(current);
@@ -29,7 +27,6 @@ export function resolveStyle<T extends WithBasedOn>(
     resolved = mergeStyle(resolved, style);
   }
   if (local) resolved = mergeStyle(resolved, local as T);
-  if (id) resolved.id = id;
   return resolved;
 }
 

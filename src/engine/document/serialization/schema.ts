@@ -38,7 +38,7 @@ export function parseDocument(raw: string): PliegoDocument {
 /** Forward-compatible migrator stub. */
 export function migrate(file: PliegoFile): PliegoDocument {
   let version = file.version;
-  let doc = file.document;
+  const doc = file.document;
   while (version < PLIEGO_FORMAT_VERSION) {
     // future: version++ migrators
     version += 1;

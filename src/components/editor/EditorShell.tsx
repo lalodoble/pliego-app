@@ -10,9 +10,10 @@ import { LayersPanel } from "./panels/LayersPanel";
 import { StylesPanel } from "./panels/StylesPanel";
 import { PropertiesPanel } from "./panels/PropertiesPanel";
 import { SwatchesPanel } from "./panels/SwatchesPanel";
+import { ThemePanel } from "./panels/ThemePanel";
 import { useKeyboard } from "./useKeyboard";
 
-type RightTab = "props" | "styles" | "swatches";
+type RightTab = "props" | "styles" | "swatches" | "theme";
 
 export function EditorShell() {
   const hydrate = useEditorStore((s) => s.hydrate);
@@ -80,6 +81,7 @@ export function EditorShell() {
                 ["props", "Props"],
                 ["styles", "Estilos"],
                 ["swatches", "Color"],
+                ["theme", "Tema"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -100,6 +102,7 @@ export function EditorShell() {
             {rightTab === "props" && <PropertiesPanel />}
             {rightTab === "styles" && <StylesPanel />}
             {rightTab === "swatches" && <SwatchesPanel />}
+            {rightTab === "theme" && <ThemePanel />}
           </div>
         </aside>
       </div>

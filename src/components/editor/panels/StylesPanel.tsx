@@ -1,6 +1,8 @@
 "use client";
 
 import { nanoid } from "nanoid";
+import { resolveColorRef } from "@/engine/styles/colors";
+import { countStyleUsage } from "@/store/style-engine";
 import { useEditorStore } from "@/store/editor-store";
 
 export function StylesPanel() {
@@ -14,9 +16,14 @@ export function StylesPanel() {
   const upsertCharacterStyle = useEditorStore((s) => s.upsertCharacterStyle);
   const deleteStyle = useEditorStore((s) => s.deleteStyle);
 
-  const selected = selectedIds
-    .map((id) => doc.frames[id])
-    .filter(Boolean);
+  const colorCtx = {
+    swatches: doc.swatches,
+    tokens: doc.tokens,
+    themes: doc.themes,
+    activeThemeId: doc.activeThemeId,
+  };
+
+  const selected = selectedIds.map((id) => doc.frames[id]).filter(Boolean);
   const hasText = selected.some((f) => f.type === "text");
   const hasObject = selected.some((f) => f.type !== "text");
 
@@ -43,7 +50,7 @@ export function StylesPanel() {
                   lineHeight: 1.45,
                   letterSpacing: 0,
                   textAlign: "left",
-                  color: "#1A2228",
+                  color: { token: "ink" },
                   spaceAfter: 8,
                 })
               }
@@ -52,36 +59,41 @@ export function StylesPanel() {
             </button>
           </div>
           <ul className="space-y-1">
-            {doc.paragraphStyles.map((style) => (
-              <li key={style.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={!hasText && selectedIds.length > 0}
-                  onClick={() => applyParagraphStyle(style.id)}
-                  className="flex min-w-0 flex-1 items-center justify-between rounded border border-[#e2dbcf] bg-white/60 px-2 py-1.5 text-left hover:border-[#2F5D50]"
-                >
-                  <span
-                    className="truncate text-[12px]"
-                    style={{
-                      fontFamily: style.fontFamily,
-                      fontWeight: style.fontWeight,
-                    }}
+            {doc.paragraphStyles.map((style) => {
+              const usage = countStyleUsage(doc, style.id, "paragraph");
+              return (
+                <li key={style.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!hasText && selectedIds.length > 0}
+                    onClick={() => applyParagraphStyle(style.id)}
+                    className="flex min-w-0 flex-1 items-center justify-between rounded border border-[#e2dbcf] bg-white/60 px-2 py-1.5 text-left hover:border-[#2F5D50]"
                   >
-                    {style.name}
-                  </span>
-                  <span className="ml-2 shrink-0 text-[10px] text-[#8A8478]">
-                    {style.fontSize}pt
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="panel-mini"
-                  onClick={() => deleteStyle("paragraph", style.id)}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
+                    <span
+                      className="truncate text-[12px]"
+                      style={{
+                        fontFamily: style.fontFamily,
+                        fontWeight: style.fontWeight,
+                        color: resolveColorRef(style.color, colorCtx),
+                      }}
+                    >
+                      {style.name}
+                      {style.basedOn ? " ↗" : ""}
+                    </span>
+                    <span className="ml-2 shrink-0 text-[10px] text-[#8A8478]">
+                      {style.fontSize}pt · {usage}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-mini"
+                    onClick={() => deleteStyle("paragraph", style.id)}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
@@ -96,6 +108,7 @@ export function StylesPanel() {
                   id: nanoid(10),
                   name: `Carácter ${doc.characterStyles.length + 1}`,
                   italic: true,
+                  color: { token: "accent" },
                 })
               }
             >
@@ -109,6 +122,11 @@ export function StylesPanel() {
                   type="button"
                   onClick={() => applyCharacterStyle(style.id)}
                   className="flex-1 rounded border border-[#e2dbcf] bg-white/60 px-2 py-1.5 text-left text-[12px] italic hover:border-[#2F5D50]"
+                  style={{
+                    color: style.color
+                      ? resolveColorRef(style.color, colorCtx)
+                      : undefined,
+                  }}
                 >
                   {style.name}
                 </button>
@@ -137,8 +155,8 @@ export function StylesPanel() {
                 upsertObjectStyle({
                   id: nanoid(10),
                   name: `Objeto ${doc.objectStyles.length + 1}`,
-                  fill: "#E8E2D8",
-                  stroke: "#1A2228",
+                  fill: { token: "paper" },
+                  stroke: { token: "ink" },
                   strokeWidth: 0.25,
                   opacity: 1,
                   cornerRadius: 0,
@@ -149,29 +167,37 @@ export function StylesPanel() {
             </button>
           </div>
           <ul className="space-y-1">
-            {doc.objectStyles.map((style) => (
-              <li key={style.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={!hasObject && selectedIds.length > 0}
-                  onClick={() => applyObjectStyle(style.id)}
-                  className="flex flex-1 items-center gap-2 rounded border border-[#e2dbcf] bg-white/60 px-2 py-1.5 text-left hover:border-[#2F5D50]"
-                >
-                  <span
-                    className="h-4 w-4 shrink-0 rounded-sm border border-[#d0c9bb]"
-                    style={{ background: style.fill }}
-                  />
-                  <span className="truncate text-[12px]">{style.name}</span>
-                </button>
-                <button
-                  type="button"
-                  className="panel-mini"
-                  onClick={() => deleteStyle("object", style.id)}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
+            {doc.objectStyles.map((style) => {
+              const usage = countStyleUsage(doc, style.id, "object");
+              return (
+                <li key={style.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!hasObject && selectedIds.length > 0}
+                    onClick={() => applyObjectStyle(style.id)}
+                    className="flex flex-1 items-center gap-2 rounded border border-[#e2dbcf] bg-white/60 px-2 py-1.5 text-left hover:border-[#2F5D50]"
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-sm border border-[#d0c9bb]"
+                      style={{
+                        background: resolveColorRef(style.fill, colorCtx),
+                      }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[12px]">
+                      {style.name}
+                    </span>
+                    <span className="text-[10px] text-[#8A8478]">{usage}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="panel-mini"
+                    onClick={() => deleteStyle("object", style.id)}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

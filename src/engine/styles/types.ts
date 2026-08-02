@@ -2,6 +2,11 @@ import type { StyleId, SwatchId } from "../core/ids";
 
 export type TextAlign = "left" | "center" | "right" | "justify";
 
+export type EngineColorRef =
+  | string
+  | { swatchId: SwatchId | string }
+  | { token: string };
+
 export interface ParagraphStyle {
   id: StyleId;
   name: string;
@@ -13,7 +18,7 @@ export interface ParagraphStyle {
   letterSpacing: number; // tracking in em
   wordSpacing?: number;
   textAlign: TextAlign;
-  color: string | { swatchId: SwatchId };
+  color: EngineColorRef;
   spaceBefore: number;
   spaceAfter: number;
   firstLineIndent: number;
@@ -35,7 +40,7 @@ export interface CharacterStyle {
   fontWeight?: number;
   italic?: boolean;
   underline?: boolean;
-  color?: string | { swatchId: SwatchId };
+  color?: EngineColorRef;
   kerning?: number;
   tracking?: number;
   baselineShift?: number;
@@ -46,8 +51,8 @@ export interface ObjectStyle {
   id: StyleId;
   name: string;
   basedOn?: StyleId;
-  fill: string | { swatchId: SwatchId } | "transparent";
-  stroke: string | { swatchId: SwatchId } | "transparent";
+  fill: EngineColorRef | "transparent";
+  stroke: EngineColorRef | "transparent";
   strokeWidth: number;
   opacity: number;
   cornerRadius: number;
