@@ -197,7 +197,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       undo: () => {
-        const { past, doc, future } = get();
+        const { past, doc } = get();
         if (!past.length) return;
         const prev = past[past.length - 1];
         set((s) => {
