@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 import type { EditorialDocument, Frame } from "./types";
+import { DEFAULT_THEMES, DEFAULT_TOKENS } from "./document-defaults";
 
 function id() {
   return nanoid(10);
@@ -168,10 +169,6 @@ export function createDemoDocument(): EditorialDocument {
       locked: false,
       visible: true,
       layerId: layerContent,
-      fill: "#2F5D50",
-      stroke: "transparent",
-      strokeWidth: 0,
-      cornerRadius: 0,
       objectStyleId: objAccent,
     },
     [fImage]: {
@@ -187,10 +184,6 @@ export function createDemoDocument(): EditorialDocument {
       locked: false,
       visible: true,
       layerId: layerImages,
-      fill: "#D8D2C8",
-      stroke: "transparent",
-      strokeWidth: 0,
-      cornerRadius: 0,
       objectStyleId: objImage,
       src: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=80",
       objectFit: "cover",
@@ -249,10 +242,6 @@ export function createDemoDocument(): EditorialDocument {
       locked: false,
       visible: true,
       layerId: layerContent,
-      fill: "#8A8478",
-      stroke: "transparent",
-      strokeWidth: 0,
-      cornerRadius: 0,
       objectStyleId: objRule,
     },
     [fPull]: {
@@ -490,7 +479,7 @@ export function createDemoDocument(): EditorialDocument {
         lineHeight: 1.05,
         letterSpacing: -0.02,
         textAlign: "left",
-        color: "#1A2228",
+        color: { token: "ink" },
         spaceAfter: 8,
       },
       {
@@ -502,7 +491,7 @@ export function createDemoDocument(): EditorialDocument {
         lineHeight: 1.35,
         letterSpacing: 0,
         textAlign: "left",
-        color: "#3A454D",
+        color: { token: "mute" },
         spaceAfter: 6,
       },
       {
@@ -514,7 +503,7 @@ export function createDemoDocument(): EditorialDocument {
         lineHeight: 1.45,
         letterSpacing: 0,
         textAlign: "justify",
-        color: "#1A2228",
+        color: { token: "ink" },
         spaceAfter: 8,
       },
       {
@@ -526,7 +515,7 @@ export function createDemoDocument(): EditorialDocument {
         lineHeight: 1.35,
         letterSpacing: 0.02,
         textAlign: "left",
-        color: "#5C656C",
+        color: { swatchId: swatchMute },
         spaceAfter: 4,
       },
       {
@@ -538,7 +527,7 @@ export function createDemoDocument(): EditorialDocument {
         lineHeight: 1.2,
         letterSpacing: 0.12,
         textAlign: "left",
-        color: "#6B736C",
+        color: { swatchId: swatchMute },
         spaceAfter: 0,
       },
     ],
@@ -547,7 +536,7 @@ export function createDemoDocument(): EditorialDocument {
         id: id(),
         name: "Énfasis",
         italic: true,
-        color: "#2F5D50",
+        color: { swatchId: swatchAccent },
       },
       {
         id: id(),
@@ -559,7 +548,7 @@ export function createDemoDocument(): EditorialDocument {
       {
         id: objImage,
         name: "Foto full-bleed parcial",
-        fill: "#D8D2C8",
+        fill: { swatchId: swatchRule },
         stroke: "transparent",
         strokeWidth: 0,
         opacity: 1,
@@ -568,7 +557,7 @@ export function createDemoDocument(): EditorialDocument {
       {
         id: objRule,
         name: "Filete fino",
-        fill: "#8A8478",
+        fill: { swatchId: swatchMute },
         stroke: "transparent",
         strokeWidth: 0,
         opacity: 1,
@@ -577,7 +566,7 @@ export function createDemoDocument(): EditorialDocument {
       {
         id: objAccent,
         name: "Bloque acento",
-        fill: "#2F5D50",
+        fill: { swatchId: swatchAccent },
         stroke: "transparent",
         strokeWidth: 0,
         opacity: 1,
@@ -593,6 +582,21 @@ export function createDemoDocument(): EditorialDocument {
       { id: id(), name: "Óxido", hex: "#A65D3F" },
       { id: id(), name: "Cielo", hex: "#6B8FA3" },
     ],
+    tokens: DEFAULT_TOKENS.map((t) => ({
+      ...t,
+      value:
+        t.id === "ink"
+          ? swatchInk
+          : t.id === "paper"
+            ? swatchPaper
+            : t.id === "accent"
+              ? swatchAccent
+              : t.id === "mute"
+                ? swatchMute
+                : t.value,
+    })),
+    themes: DEFAULT_THEMES.map((t) => ({ ...t })),
+    activeThemeId: "editorial",
   };
 }
 
@@ -607,6 +611,10 @@ export function createBlankDocument(
   const paraBody = id();
   const paraHeadline = id();
   const objDefault = id();
+
+  const swatchInk = id();
+  const swatchPaper = id();
+  const swatchAccent = id();
 
   return {
     id: id(),
@@ -648,7 +656,7 @@ export function createBlankDocument(
         lineHeight: 1.1,
         letterSpacing: -0.01,
         textAlign: "left",
-        color: "#1A2228",
+        color: { token: "ink" },
         spaceAfter: 8,
       },
       {
@@ -660,7 +668,7 @@ export function createBlankDocument(
         lineHeight: 1.45,
         letterSpacing: 0,
         textAlign: "justify",
-        color: "#1A2228",
+        color: { token: "ink" },
         spaceAfter: 8,
       },
     ],
@@ -669,17 +677,30 @@ export function createBlankDocument(
       {
         id: objDefault,
         name: "Marco básico",
-        fill: "#E8E2D8",
-        stroke: "#1A2228",
+        fill: { swatchId: swatchPaper },
+        stroke: { token: "ink" },
         strokeWidth: 0.25,
         opacity: 1,
         cornerRadius: 0,
       },
     ],
     swatches: [
-      { id: id(), name: "Tinta", hex: "#1A2228" },
-      { id: id(), name: "Papel", hex: "#F7F3EC" },
-      { id: id(), name: "Bosque", hex: "#2F5D50" },
+      { id: swatchInk, name: "Tinta", hex: "#1A2228" },
+      { id: swatchPaper, name: "Papel", hex: "#F7F3EC" },
+      { id: swatchAccent, name: "Bosque", hex: "#2F5D50" },
     ],
+    tokens: DEFAULT_TOKENS.map((t) => ({
+      ...t,
+      value:
+        t.id === "ink"
+          ? swatchInk
+          : t.id === "paper"
+            ? swatchPaper
+            : t.id === "accent"
+              ? swatchAccent
+              : t.value,
+    })),
+    themes: DEFAULT_THEMES.map((t) => ({ ...t })),
+    activeThemeId: "editorial",
   };
 }

@@ -29,8 +29,8 @@ export function SwatchesPanel() {
               style={{ background: swatch.hex }}
               disabled={!selectedIds.length}
               onClick={(e) => {
-                if (e.altKey) applySwatchStroke(swatch.hex);
-                else applySwatchFill(swatch.hex);
+                if (e.altKey) applySwatchStroke(swatch.id);
+                else applySwatchFill(swatch.id);
               }}
             />
             <input
